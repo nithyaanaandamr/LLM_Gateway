@@ -8,7 +8,7 @@
 | ID | Task | Status |
 |---|---|---|
 | GW-041 | Code structure spec | Done |
-| GW-042 | Enforce code boundaries in ESLint | Open |
+| GW-042 | Enforce code boundaries in ESLint | Done |
 | GW-045 | Opaque database handle for apps | Done |
 | GW-023 | Source maps in `start` and `dev` | Done |
 | GW-024 | Move error shape types to `shared` | Done |

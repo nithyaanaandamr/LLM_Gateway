@@ -11,7 +11,6 @@ Source of truth for all work. Workflow: [README.md](README.md).
 
 | ID | Task | Phase | Acceptance criteria |
 |---|---|---|---|
-| GW-042 | Enforce code boundaries in ESLint | 1.5 | Every rule in `code-structure.md` (GW-041) marked GW-042 is checked by `pnpm lint` in CI, including: apps never import other apps; `testing/` helpers and `@gw/db/testing` only in tests; no `drizzle-orm` or `pg` in app runtime code; `shared`'s main entry stays browser-safe; no import cycles; only entry-point files (`main.ts`, `*-cli.ts`) read `process.env`. One deliberately bad import per rule fails lint (tested); existing code passes or is fixed; a test checks every `PITFALLS.md: <heading>` pointer names a real heading; Prettier can't reformat Markdown from any folder |
 
 ## Ready
 
@@ -72,3 +71,4 @@ Source of truth for all work. Workflow: [README.md](README.md).
 | GW-041 | Code structure spec | 1.5 | 2026-11-28 |
 | GW-045 | Opaque database handle for apps | 1.5 | 2026-11-28 |
 | GW-024 | Move error shape types to `shared` | 1 | 2026-11-28 |
+| GW-042 | Enforce code boundaries in ESLint | 1.5 | 2026-11-28 |

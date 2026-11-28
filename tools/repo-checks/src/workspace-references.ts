@@ -18,13 +18,14 @@ export function findSkipped(packages: WorkspacePackage[]): string[] {
   return packages.filter((p) => p.buildReferences === undefined).map((p) => p.name);
 }
 
-/** Resolve a `references` path to a package folder; undefined if it leaves the repo. */
+/** Resolve a `references` path to a package folder; undefined if it climbs above the repo root. */
 function referenceDir(pkg: WorkspacePackage, refPath: string): string | undefined {
   const parts = pkg.dir.split("/");
   for (const part of refPath.split("/")) {
     if (part === "." || part === "") continue;
-    if (part === "..") parts.pop();
-    else parts.push(part);
+    if (part === "..") {
+      if (parts.pop() === undefined) return undefined;
+    } else parts.push(part);
   }
   const resolved = parts.join("/");
   return resolved.endsWith(`/${BUILD_CONFIG}`)
@@ -32,18 +33,37 @@ function referenceDir(pkg: WorkspacePackage, refPath: string): string | undefine
     : resolved;
 }
 
-function checkPackage(pkg: WorkspacePackage, byDir: Map<string, WorkspacePackage>): string[] {
+/** Another `.json` file (e.g. `../db/tsconfig.json`); a bare folder path is fine. */
+function pointsAtOtherJson(refPath: string): boolean {
+  const last = refPath.split("/").pop() ?? "";
+  return last.endsWith(".json") && last !== BUILD_CONFIG;
+}
+
+function checkPackage(
+  pkg: WorkspacePackage,
+  byDir: Map<string, WorkspacePackage>,
+  byName: Map<string, WorkspacePackage>,
+): string[] {
   if (pkg.buildReferences === undefined) return [];
   const file = `${pkg.dir}/${BUILD_CONFIG}`;
   const referenced = new Map<string, string>(); // package name -> path as written
   const problems: string[] = [];
   for (const path of pkg.buildReferences) {
-    const target = byDir.get(referenceDir(pkg, path) ?? "");
+    if (pointsAtOtherJson(path)) {
+      problems.push(
+        `${pkg.name}: reference "${path}" must point at ${BUILD_CONFIG}, not another file. Fix ${file}.`,
+      );
+      continue;
+    }
+    const dir = referenceDir(pkg, path);
+    const target = dir === undefined ? undefined : byDir.get(dir);
     if (target === undefined)
       problems.push(`${pkg.name}: reference "${path}" is not a workspace package. Fix ${file}.`);
     else referenced.set(target.name, path);
   }
   for (const dep of pkg.workspaceDeps) {
+    // A target without tsconfig.build.json cannot be referenced.
+    if (byName.get(dep)?.buildReferences === undefined && byName.has(dep)) continue;
     if (!referenced.has(dep)) {
       problems.push(
         `${pkg.name}: depends on ${dep} but ${file} has no reference to it. Add it to "references", or remove the dependency from ${pkg.dir}/package.json.`,
@@ -63,5 +83,6 @@ function checkPackage(pkg: WorkspacePackage, byDir: Map<string, WorkspacePackage
 /** One message per mismatch; empty when every checked package is consistent. */
 export function checkWorkspaceReferences(packages: WorkspacePackage[]): string[] {
   const byDir = new Map(packages.map((p) => [p.dir, p]));
-  return packages.flatMap((p) => checkPackage(p, byDir));
+  const byName = new Map(packages.map((p) => [p.name, p]));
+  return packages.flatMap((p) => checkPackage(p, byDir, byName));
 }

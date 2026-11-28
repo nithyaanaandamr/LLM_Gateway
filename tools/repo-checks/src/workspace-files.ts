@@ -2,16 +2,16 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WorkspacePackage } from "./workspace-references.ts";
 
-/** Globs under `packages:` in pnpm-workspace.yaml (only simple `- "dir/*"` lines). */
+/** Globs under `packages:` in pnpm-workspace.yaml (simple `- dir/*` lines; `!` negations skipped). */
 export function parseWorkspaceGlobs(yaml: string): string[] {
   const globs: string[] = [];
   let inPackages = false;
   for (const line of yaml.split("\n")) {
-    if (/^packages:\s*$/.test(line)) inPackages = true;
-    else if (inPackages && /^\S/.test(line)) break;
+    if (/^packages:\s*(#.*)?$/.test(line)) inPackages = true;
+    else if (inPackages && /^[^\s#-]/.test(line)) break;
     else if (inPackages) {
-      const item = /^\s+-\s+["']?([^"'#\s]+)["']?/.exec(line);
-      if (item?.[1] !== undefined) globs.push(item[1]);
+      const item = /^\s*-\s+["']?([^"'#\s]+)["']?/.exec(line);
+      if (item?.[1] !== undefined && !item[1].startsWith("!")) globs.push(item[1]);
     }
   }
   return globs;
@@ -31,6 +31,7 @@ function expandGlob(root: string, glob: string): string[] {
     throw new Error(`pnpm-workspace.yaml: unsupported glob "${glob}" (only "dir/*")`);
   }
   const base = glob.slice(0, -2);
+  if (!existsSync(join(root, base))) return []; // pnpm: a missing folder matches nothing
   return readdirSync(join(root, base), { withFileTypes: true })
     .filter((e) => e.isDirectory() && existsSync(join(root, base, e.name, "package.json")))
     .map((e) => `${base}/${e.name}`)
@@ -46,7 +47,13 @@ interface PackageJson {
 
 function readPackage(root: string, dir: string): WorkspacePackage {
   const json = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")) as PackageJson;
-  const specs = { ...json.peerDependencies, ...json.devDependencies, ...json.dependencies };
+  const fields = [json.dependencies, json.devDependencies, json.peerDependencies];
+  const workspaceDeps = new Set<string>();
+  for (const field of fields) {
+    for (const [dep, spec] of Object.entries(field ?? {})) {
+      if (spec.startsWith("workspace:")) workspaceDeps.add(dep);
+    }
+  }
   const buildFile = join(root, dir, "tsconfig.build.json");
   let buildReferences: string[] | undefined;
   if (existsSync(buildFile)) {
@@ -58,7 +65,7 @@ function readPackage(root: string, dir: string): WorkspacePackage {
   return {
     dir,
     name: json.name,
-    workspaceDeps: Object.keys(specs).filter((d) => specs[d]?.startsWith("workspace:")),
+    workspaceDeps: [...workspaceDeps],
     buildReferences,
   };
 }

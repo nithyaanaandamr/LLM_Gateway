@@ -12,6 +12,15 @@
 | **6. Deploy** | Mac mini via Cloudflare Tunnel, then AWS with infra-as-code | Live URL; AWS can be built and torn down by command |
 | **7. Go backend** | Migrate backend to Go once TS v1 is stable: gateway, then worker, then admin API ([ADR 0002](../decisions/0002-backend-language.md)) | Same test suite passes; k6 comparison vs TS baseline published |
 
+## Before first deployment
+
+Phase 1 Backlog tasks that must be done before anything is deployed ([board.md](board.md)):
+
+- GW-034 Rate limit admin API writes per user
+- GW-043 Protect session tokens at rest
+
+Other Phase 1 Backlog tasks (GW-027 to GW-032, GW-037) are picked up when Phase 6 needs them.
+
 ## Later (post-v1)
 
 Budget alert emails, audit log of admin actions shown to the user (key created or revoked, provider key set or removed, project deleted, sign-ins; built with alert emails, which use the same events), teams ([ADR 0011](../decisions/0011-project-ownership.md)), second provider, response caching, opt-in prompt logging, dedicated log store.

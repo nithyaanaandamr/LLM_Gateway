@@ -112,7 +112,9 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     await route.handle(req, res);
   } catch (error) {
     if (res.headersSent) return void res.destroy();
-    if (error instanceof BodyError) return sendError(res, error.status, error.message);
+    if (error instanceof BodyError)
+      // The unread body leaves the connection unusable, so close it.
+      return sendError(res, error.status, error.message, { connection: "close" });
     sendError(res, 500, "Fake provider failed.");
   }
 }

@@ -507,3 +507,7 @@ The `tools/repo-checks` tests lint with the whole root config, and the first cas
 ## Fake provider tokens are words
 
 The fake counts `prompt_tokens` as whitespace-separated words, not real tokens. It is for exact, repeatable cost tests, never for checking tokenizer accuracy. A `disconnect` option destroys the socket only after the bytes written so far reach it, so a client always sees the earlier chunks; the stream still ends without `[DONE]`.
+
+## Fake provider closes the connection after a 413
+
+When the body is over the 1 MB limit the fake stops reading it. The unread bytes leave the keep-alive connection unusable, and the next request on it hung (a flaky 5 s timeout in the tests). The 413 now sends `connection: close`.

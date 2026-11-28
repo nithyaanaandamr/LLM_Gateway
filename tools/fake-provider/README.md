@@ -20,7 +20,7 @@ pnpm --filter @gw/fake-provider start   # http://127.0.0.1:4010
 | Route | Behaviour |
 |---|---|
 | `POST /v1/chat/completions` | Chat completion JSON with `usage`. With `"stream": true`: Server-Sent Events (`data: {chat.completion.chunk}`), a final chunk with `finish_reason: "stop"`, a usage chunk if `stream_options.include_usage` is true, then `data: [DONE]`. |
-| `GET /v1/models` | A small model list. `401` without `Authorization: Bearer <key>`, and `401` if the key contains `invalid` (to test a rejected key). Other keys are ignored. |
+| `GET /v1/models` | Lists one model, `fake` (the only name chat completions accepts, besides `fake?...`). `401` without `Authorization: Bearer <key>`, and `401` if the key contains `invalid` (to test a rejected key). Other keys are ignored. |
 
 Errors use OpenAI's shape `{"error": {"message", "type", "param", "code"}}`: invalid JSON or bad options `400`, a body over 1 MB (1,000,000 bytes) `413`, unknown route `404`, wrong method `405`. `code` is `invalid_api_key` for 401 and `rate_limit_exceeded` for 429; other statuses have `code: null`.
 
@@ -28,7 +28,7 @@ Request rules: the body must be a JSON object; `messages` must be an array (an e
 
 ## Per-request behaviour: the `model` string
 
-Behaviour is set in `model`: `fake` or `fake?key=value&key=value`. A gateway forwards the body unchanged but may drop unknown headers, so the body is the reliable place. The full string is echoed back in `model`. Unknown keys, repeated keys, bad numbers and any other model name give `400`.
+Behaviour is set in `model`: `fake` or `fake?key=value&key=value`. A gateway forwards the body unchanged but may drop unknown headers, so the body is the reliable place. The full string is echoed back in `model`. Unknown keys, repeated keys, bad or too-large numbers and any other model name give `400`.
 
 | Option | Meaning | Example |
 |---|---|---|
@@ -56,7 +56,7 @@ Exact numbers, so cost tests can assert them.
 import { startFakeProvider } from "@gw/fake-provider";
 
 const provider = await startFakeProvider({ port: 0 }); // 0 = random free port
-// options: { port?, host? }; host defaults to 127.0.0.1
+// options: { port?, host? }; host defaults to 127.0.0.1; provider.url brackets IPv6 hosts
 // point the code under test at provider.url, send model "fake?tokens=5"
 await provider.close(); // also destroys open connections; safe to call twice
 ```

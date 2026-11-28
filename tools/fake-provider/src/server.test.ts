@@ -233,6 +233,8 @@ describe("model options", () => {
     ["fake?bogus=1", /Unknown model option "bogus"/],
     ["fake?tokens=abc", /"tokens" must be a whole number/],
     ["fake?tokens=-1", /"tokens" must be a whole number/],
+    ["fake?delay=10000000000", /"delay" is above the maximum of 10000/],
+    ["fake?tokens=" + "9".repeat(400), /"tokens" is above the maximum of 10000/],
     ["fake?status=200", /"status" must be between 400 and 599/],
     ["fake?delay=1&delay=2", /given twice/],
     ["gpt-4o", /Unknown model/],
@@ -257,7 +259,7 @@ describe("GET /v1/models", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as Json;
     expect(body.object).toBe("list");
-    expect(body.data.map((m) => m.id)).toContain("fake");
+    expect(body.data.map((m) => m.id)).toEqual(["fake"]);
   });
 
   it("answers 401 without an Authorization header", async () => {
@@ -325,6 +327,24 @@ describe("startFakeProvider", () => {
     const first = local.close();
     await expect(local.close()).resolves.toBeUndefined();
     await expect(first).resolves.toBeUndefined();
+  });
+
+  it("builds a valid URL for an IPv6 host", async (ctx) => {
+    let v6: FakeProvider;
+    try {
+      v6 = await startFakeProvider({ port: 0, host: "::1" });
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "EAFNOSUPPORT" || code === "EADDRNOTAVAIL") return ctx.skip();
+      throw error;
+    }
+    try {
+      expect(v6.url).toMatch(/^http:\/\/\[::1\]:\d+$/);
+      const res = await fetch(`${v6.url}/v1/models`, { headers: { authorization: "Bearer k" } });
+      expect(res.status).toBe(200);
+    } finally {
+      await v6.close();
+    }
   });
 
   it("uses a random port when port is 0", async () => {

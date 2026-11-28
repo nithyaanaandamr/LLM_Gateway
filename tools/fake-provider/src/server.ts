@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { buildCompletion, nextId } from "./completion.ts";
 import { sendConfiguredError, sendError } from "./errors.ts";
 import { parseModel, type ModelOptions } from "./model-options.ts";
+import { baseUrl } from "./url.ts";
 import { writeStream } from "./stream.ts";
 import { countPromptTokens } from "./usage.ts";
 import { wait } from "./wait.ts";
@@ -79,7 +80,7 @@ function listModels(req: IncomingMessage, res: ServerResponse): void {
   const key = /^Bearer\s+(\S+)/i.exec(auth)?.[1];
   if (key === undefined) return sendError(res, 401, "Missing Authorization: Bearer <key> header.");
   if (key.includes("invalid")) return sendError(res, 401, "Incorrect API key provided.");
-  const data = ["fake", "gpt-4o-mini"].map((id) => ({
+  const data = ["fake"].map((id) => ({
     id,
     object: "model",
     created: 0,
@@ -124,12 +125,17 @@ export async function startFakeProvider(options: FakeProviderOptions = {}): Prom
   const server = createServer((req, res) => void handle(req, res));
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, host, resolve);
+    server.listen(port, host, () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
   });
+  // Later runtime errors: one line, no request data.
+  server.on("error", (error) => console.error(`fake-provider server error: ${error.message}`));
   const address = server.address() as AddressInfo;
   let closing: Promise<void> | undefined;
   return {
-    url: `http://${host}:${address.port}`,
+    url: baseUrl(host, address.port),
     // Idempotent: later calls return the first call's promise.
     close: () =>
       (closing ??= new Promise<void>((resolve, reject) => {

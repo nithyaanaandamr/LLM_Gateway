@@ -23,9 +23,10 @@ function isKey(name: string): name is Key {
 }
 
 function parseInteger(key: string, raw: string, max: number, min = 0): number | string {
-  if (!/^\d{1,9}$/.test(raw)) return `Option "${key}" must be a whole number, got "${raw}".`;
-  const value = Number(raw);
-  if (value < min || value > max) return `Option "${key}" must be between ${min} and ${max}.`;
+  if (!/^\d+$/.test(raw)) return `Option "${key}" must be a whole number, got "${raw}".`;
+  const value = Number(raw); // a huge digit string becomes Infinity, which fails the max check
+  if (value > max) return `Option "${key}" is above the maximum of ${max}.`;
+  if (value < min) return `Option "${key}" must be between ${min} and ${max}.`;
   return value;
 }
 

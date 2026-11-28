@@ -31,7 +31,7 @@ apps/admin-api ──► @gw/auth ──► @gw/db ──► (drizzle-orm, pg)
 
 apps/gateway, apps/worker, apps/dashboard   empty: src/index.ts is `export {}`
 tools/board-bot, tools/fake-provider,
-tools/repo-checks                           no workspace imports (fake-provider is empty)
+tools/repo-checks                           no workspace imports
 @gw/shared main entry                        error body types only (`ErrorBody`, `ErrorCode`, `ValidationDetail`)
 ```
 
@@ -58,7 +58,7 @@ Target direction, including the planned apps (arrow means "may import"):
 | `apps/worker` (planned) | jobs: log writes, rollups | `@gw/db` (LogStore, repositories), `@gw/shared`, queue client | other apps, `@gw/auth`, `fastify` (no HTTP endpoint) |
 | `apps/dashboard` (planned) | React UI; talks to admin-api over HTTP only | `@gw/shared` main | `@gw/db`, `@gw/auth`, `@gw/shared/crypto`, `node:*`, other apps |
 | `tools/board-bot` | CI board sync | Node only | any `@gw/*` |
-| `tools/fake-provider` (planned) | fake LLM API for tests | Node only | any `@gw/*` |
+| `tools/fake-provider` | fake OpenAI-format server for tests (`startFakeProvider`); compiles to `dist/` | Node only | any `@gw/*` |
 | `tools/repo-checks` | guardrail tests: boundary lint cases, `PITFALLS.md` pointers | Node, `eslint`, `vitest` | any `@gw/*` |
 
 Package entry points today:
@@ -68,6 +68,7 @@ Package entry points today:
 | `@gw/db` | `.`, `./drizzle`, `./testing` | `createDb`, `Database` type, `runMigrations`, `readDatabaseUrl`, `isUniqueViolation`, the repository functions, all app and auth tables, and a `schema` namespace (`packages/db/src/index.ts`). Not exported: `logs.ts` (`schema/index.ts` leaves it out), `lockForLimit` and `accessibleProjects` (internal files). |
 | `@gw/auth` | `.` | `createAuth`, `tableOptions`, `CLIENT_IP_HEADER`, `fromNodeHeaders`, types (packages/auth/src/index.ts). Imports the `Database` type from `@gw/db` and `toDrizzle` from `@gw/db/drizzle`; no HTTP code. |
 | `@gw/shared` | `.`, `./crypto` | Main: error body types (`ErrorBody`, `ErrorCode`, `ValidationDetail`). `./crypto`: master key, provider key encrypt/decrypt, gateway key helpers. |
+| `@gw/fake-provider` | `.` | `startFakeProvider` and its types (`FakeProvider`, `FakeProviderOptions`). The CLI is `src/main.ts` (`start` script, runs `dist/main.js`). Tests only; no app consumes it yet. |
 
 No app imports another app, and no package imports an app. `tsc -b` refuses circular project references, so a package-to-package cycle already fails the build.
 
@@ -192,7 +193,7 @@ The "Enforced by" column names what checks the rule today, or the task that adds
 | R8 | `@gw/shared` main entry stays browser-safe; the dashboard imports only `@gw/shared` main (never `@gw/db`, `@gw/auth`, `@gw/shared/crypto` or `node:*`) | ESLint `no-restricted-imports`; tested in `tools/repo-checks/src/boundaries.test.ts` |
 | R9 | No import cycles (runtime imports only) | ESLint `import-x/no-cycle` finds cycles inside a package (tested on `tools/repo-checks/fixtures/cycle`); cross-package cycles fail `tsc -b` (project references, R3) |
 | R10 | Gateway and worker never import `@gw/auth`; worker never imports `fastify` | ESLint `no-restricted-imports`; tested in `tools/repo-checks/src/boundaries.test.ts` |
-| R11 | Only entry-point files read `process.env`: `src/main.ts` and `src/*-cli.ts` files (today `apps/admin-api/src/main.ts`, `packages/db/src/migrate-cli.ts`, `tools/board-bot/src/main.ts`). Every other runtime file takes `env` as an argument (tests, fixtures and test helpers may read it) | ESLint `no-restricted-properties` (`src/main.ts` and `src/*-cli.ts` exempt); tested in `tools/repo-checks/src/boundaries.test.ts`. The rule matches `process.env` and `const { env } = process`, not `import { env } from "node:process"`, aliasing (`const p = process`) or `globalThis.process.env` (review only); see PITFALLS.md: Config readers take env as an argument |
+| R11 | Only entry-point files read `process.env`: `src/main.ts` and `src/*-cli.ts` files (today `apps/admin-api/src/main.ts`, `packages/db/src/migrate-cli.ts`, `tools/board-bot/src/main.ts`, `tools/fake-provider/src/main.ts`). Every other runtime file takes `env` as an argument (tests, fixtures and test helpers may read it) | ESLint `no-restricted-properties` (`src/main.ts` and `src/*-cli.ts` exempt); tested in `tools/repo-checks/src/boundaries.test.ts`. The rule matches `process.env` and `const { env } = process`, not `import { env } from "node:process"`, aliasing (`const p = process`) or `globalThis.process.env` (review only); see PITFALLS.md: Config readers take env as an argument |
 | R12 | Log tables only through the LogStore | `packages/db/src/index.ts` does not re-export `logs.ts` |
 | R13 | Route, service, repository rule (section 6) | review |
 | R14 | Hot path does only lookup, limits, forward, stream; the gateway never writes Postgres directly, computes rollups or sends emails | review; the gateway README states it (see section 7) |

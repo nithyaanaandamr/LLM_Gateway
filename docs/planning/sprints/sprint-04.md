@@ -7,7 +7,7 @@
 
 | ID | Task | Status |
 |---|---|---|
-| GW-047 | Close Sprint 03, start Sprint 04 | Open |
+| GW-047 | Close Sprint 03, start Sprint 04 | Done |
 | GW-048 | Plan Phase 2 tasks | Open |
 | GW-007 | Fake provider server | Open |
 | GW-009 | Research Redis failure handling | Open |

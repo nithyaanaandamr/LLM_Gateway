@@ -213,7 +213,7 @@ The "Enforced by" column names what checks the rule today, or the task that adds
 | G3 | Each README states its layer, what it may import and what it must not | done in GW-041 |
 | G4 | `CLAUDE.md` links this page | done in GW-041 |
 | G5 | `process.env` is read only in entry-point files (`main.ts`, `*-cli.ts`) | ESLint `no-restricted-properties` (R11) |
-| G6 | A test checks each workspace dependency in a `package.json` has a matching `tsconfig.build.json` reference | `tools/repo-checks/src/workspace-references.test.ts` (both directions; packages without `tsconfig.build.json` are skipped and listed in the test title) |
+| G6 | A test checks each workspace dependency in a `package.json` has a matching `tsconfig.build.json` reference | `tools/repo-checks/src/workspace-references.test.ts` (both directions; packages without `tsconfig.build.json` are skipped and listed in the test output; a target without one need not be referenced) |
 
 Tests that already exist: `route-inventory.test.ts`, `project-ownership.test.ts`, `owner-access-rule.test.ts` (section 8).
 

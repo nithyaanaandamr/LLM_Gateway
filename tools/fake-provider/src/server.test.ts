@@ -25,7 +25,10 @@ type Json = {
   data: { id: string }[];
 };
 
-function chat(body: Json, headers: Record<string, string> = {}): Promise<Response> {
+function chat(
+  body: Record<string, unknown>,
+  headers: Record<string, string> = {},
+): Promise<Response> {
   return fetch(`${provider.url}/v1/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },

@@ -125,12 +125,14 @@ export async function startFakeProvider(options: FakeProviderOptions = {}): Prom
     server.listen(port, host, resolve);
   });
   const address = server.address() as AddressInfo;
+  let closing: Promise<void> | undefined;
   return {
     url: `http://${host}:${address.port}`,
+    // Idempotent: later calls return the first call's promise.
     close: () =>
-      new Promise<void>((resolve, reject) => {
+      (closing ??= new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
         server.closeAllConnections(); // open streams would keep close() waiting
-      }),
+      })),
   };
 }

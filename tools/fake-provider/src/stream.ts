@@ -2,8 +2,8 @@
 import type { ServerResponse } from "node:http";
 import { buildChunk, buildUsageChunk, replyWords } from "./completion.ts";
 import type { ModelOptions } from "./model-options.ts";
-import { wait } from "./wait.ts";
 import { buildUsage } from "./usage.ts";
+import { wait } from "./wait.ts";
 
 export type StreamJob = {
   id: string;

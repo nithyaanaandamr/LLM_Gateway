@@ -8,6 +8,9 @@ const TYPES: Record<number, string> = {
   429: "rate_limit_error",
 };
 
+// Codes real OpenAI sends for these statuses; others stay null.
+const CODES: Record<number, string> = { 401: "invalid_api_key", 429: "rate_limit_exceeded" };
+
 function typeFor(status: number): string {
   return TYPES[status] ?? (status >= 500 ? "server_error" : "invalid_request_error");
 }
@@ -19,7 +22,7 @@ export function sendError(
   headers: Record<string, string> = {},
 ): void {
   const body = JSON.stringify({
-    error: { message, type: typeFor(status), param: null, code: null },
+    error: { message, type: typeFor(status), param: null, code: CODES[status] ?? null },
   });
   res.writeHead(status, {
     "content-type": "application/json",

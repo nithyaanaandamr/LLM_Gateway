@@ -21,7 +21,7 @@ type Json = {
     finish_reason: string | null;
   }[];
   usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
-  error: { message: string; type: string };
+  error: { message: string; type: string; code: string | null };
   data: { id: string }[];
 };
 
@@ -41,6 +41,20 @@ const messages = [
   { role: "user", content: "hello   there\nfriend" }, // 3 words
   { role: "user", content: [{ type: "text", text: "one two" }, { type: "image_url" }] }, // 2 words
 ];
+
+// Reads a body to its end, keeping what arrived even if the connection drops.
+async function readPartial(res: Response): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = "";
+  try {
+    for await (const part of res.body as AsyncIterable<Uint8Array>) {
+      text += decoder.decode(part, { stream: true });
+    }
+  } catch {
+    // dropped connection
+  }
+  return text;
+}
 
 async function sseData(res: Response): Promise<string[]> {
   const text = await res.text();
@@ -117,6 +131,20 @@ describe("streaming", () => {
     expect(finish.choices[0]!.finish_reason).toBe("stop");
   });
 
+  it.each([["true"], [1], ["yes"], [null]])(
+    "include_usage=%j (not exactly true) adds no usage chunk",
+    async (flag) => {
+      const res = await chat({
+        model: "fake?tokens=2",
+        messages,
+        stream: true,
+        stream_options: { include_usage: flag },
+      });
+      const data = await sseData(res);
+      expect(data.some((d) => d.includes('"usage"'))).toBe(false);
+    },
+  );
+
   it("sends only the role and finish chunks for tokens=0", async () => {
     const data = await sseData(await chat({ model: "fake?tokens=0", messages, stream: true }));
     expect(data).toHaveLength(3);
@@ -152,6 +180,15 @@ describe("model options", () => {
     expect(((await res.json()) as Json).error.type).toBe("rate_limit_error");
   });
 
+  it.each([
+    [401, "invalid_api_key"],
+    [429, "rate_limit_exceeded"],
+    [500, null],
+  ])("status=%i sets error code %s", async (status, code) => {
+    const res = await chat({ model: `fake?status=${status}`, messages });
+    expect(((await res.json()) as Json).error.code).toBe(code);
+  });
+
   it("tokens sets the completion count", async () => {
     const res = await chat({ model: "fake?tokens=7", messages });
     const body = (await res.json()) as Json;
@@ -172,15 +209,21 @@ describe("model options", () => {
   it("disconnect ends the stream mid-way with no [DONE]", async () => {
     const res = await chat({ model: "fake?tokens=5&disconnect=2", messages, stream: true });
     expect(res.status).toBe(200);
-    let received = "";
-    try {
-      received = await res.text();
-    } catch {
-      // the client may report the dropped connection as an error
-    }
+    const received = await readPartial(res);
     expect(received).not.toContain("[DONE]");
     expect(received).not.toContain('"finish_reason":"stop"');
   });
+
+  it.each([5, 9])(
+    "disconnect=%i (>= tokens) drops after the last chunk, before finish",
+    async (n) => {
+      const res = await chat({ model: `fake?tokens=5&disconnect=${n}`, messages, stream: true });
+      const received = await readPartial(res);
+      expect(received).toContain('"content":" w5"');
+      expect(received).not.toContain('"finish_reason":"stop"');
+      expect(received).not.toContain("[DONE]");
+    },
+  );
 
   it("disconnect on a non-streaming call drops the connection", async () => {
     await expect(chat({ model: "fake?disconnect=0", messages })).rejects.toThrow();
@@ -238,6 +281,13 @@ describe("request errors", () => {
     expect(((await res.json()) as Json).error.message).toMatch(/JSON/);
   });
 
+  it("rejects a body over 1 MB with 413", async () => {
+    const big = JSON.stringify({ model: "fake", messages: [{ content: "x".repeat(1_100_000) }] });
+    const res = await fetch(`${provider.url}/v1/chat/completions`, { method: "POST", body: big });
+    expect(res.status).toBe(413);
+    expect(((await res.json()) as Json).error.message).toMatch(/too large/);
+  });
+
   it("answers 404 for unknown routes", async () => {
     const res = await fetch(`${provider.url}/v1/nothing`);
     expect(res.status).toBe(404);
@@ -268,6 +318,13 @@ describe("startFakeProvider", () => {
     await local.close();
     expect(Date.now() - start).toBeLessThan(1000);
     await res.body?.cancel().catch(() => undefined);
+  });
+
+  it("close() can be called twice", async () => {
+    const local = await startFakeProvider({ port: 0 });
+    const first = local.close();
+    await expect(local.close()).resolves.toBeUndefined();
+    await expect(first).resolves.toBeUndefined();
   });
 
   it("uses a random port when port is 0", async () => {

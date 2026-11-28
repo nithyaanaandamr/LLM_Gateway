@@ -9,9 +9,9 @@ export type ModelOptions = {
   disconnect: number | null; // destroy the socket after this many content chunks
 };
 
-export type ParseResult = { ok: true; options: ModelOptions } | { ok: false; error: string };
+type ParseResult = { ok: true; options: ModelOptions } | { ok: false; error: string };
 
-export const DEFAULT_TOKENS = 20;
+const DEFAULT_TOKENS = 20;
 const MAX_MS = 10_000;
 const MAX_TOKENS = 10_000;
 

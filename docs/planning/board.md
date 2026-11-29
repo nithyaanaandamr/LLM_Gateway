@@ -12,7 +12,6 @@ Source of truth for all work. Workflow: [README.md](README.md).
 | ID | Task | Phase | Acceptance criteria |
 |---|---|---|---|
 | GW-048 | Plan Phase 2 tasks | 2 | Phase 2 is split into ordered board tasks with acceptance criteria and no open questions per task: key lookup, pass-through (non-streaming, then streaming), rate limits, budget enforcement, Redis failure mode, and the hand-off of log events to the queue (built in Phase 3); owner decisions are listed as Open topics; owner approves the plan |
-| GW-007 | Fake provider server | 2 | Streaming + non-streaming; configurable delay, error, disconnect (OpenAI wire format; per-request options ride in the `model` string, see `tools/fake-provider/README.md`) |
 
 ## Ready
 
@@ -88,3 +87,4 @@ Source of truth for all work. Workflow: [README.md](README.md).
 | GW-042 | Enforce code boundaries in ESLint | 1.5 | 2026-11-28 |
 | GW-047 | Close Sprint 03, start Sprint 04 | 1.5 | 2026-11-29 |
 | GW-046 | Test that workspace dependencies match tsconfig references | 2 | 2026-11-29 |
+| GW-007 | Fake provider server | 2 | 2026-11-29 |

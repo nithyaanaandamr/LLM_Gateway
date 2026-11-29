@@ -11,7 +11,6 @@ Source of truth for all work. Workflow: [README.md](README.md).
 
 | ID | Task | Phase | Acceptance criteria |
 |---|---|---|---|
-| GW-047 | Close Sprint 03, start Sprint 04 | 1.5 | Sprint 03 has its end date and retro; Sprint 04 file exists with goal and scope; roadmap lists what must happen before first deployment; the new tasks are on the board |
 
 ## Ready
 
@@ -74,3 +73,4 @@ Source of truth for all work. Workflow: [README.md](README.md).
 | GW-045 | Opaque database handle for apps | 1.5 | 2026-11-28 |
 | GW-024 | Move error shape types to `shared` | 1 | 2026-11-28 |
 | GW-042 | Enforce code boundaries in ESLint | 1.5 | 2026-11-28 |
+| GW-047 | Close Sprint 03, start Sprint 04 | 1.5 | 2026-11-29 |

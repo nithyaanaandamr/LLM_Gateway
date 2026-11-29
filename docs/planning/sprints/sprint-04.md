@@ -11,7 +11,7 @@
 | GW-048 | Plan Phase 2 tasks | Open |
 | GW-007 | Fake provider server | Open |
 | GW-009 | Research Redis failure handling | Open |
-| GW-046 | Test that workspace dependencies match tsconfig references | Open |
+| GW-046 | Test that workspace dependencies match tsconfig references | Done |
 
 Status is `Open` or `Done`. The board bot sets `Done` after merge.
 

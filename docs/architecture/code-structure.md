@@ -59,7 +59,7 @@ Target direction, including the planned apps (arrow means "may import"):
 | `apps/dashboard` (planned) | React UI; talks to admin-api over HTTP only | `@gw/shared` main | `@gw/db`, `@gw/auth`, `@gw/shared/crypto`, `node:*`, other apps |
 | `tools/board-bot` | CI board sync | Node only | any `@gw/*` |
 | `tools/fake-provider` (planned) | fake LLM API for tests | Node only | any `@gw/*` |
-| `tools/repo-checks` | guardrail tests: boundary lint cases, `PITFALLS.md` pointers | Node, `eslint`, `vitest` | any `@gw/*` |
+| `tools/repo-checks` | guardrail tests: boundary lint cases, `PITFALLS.md` pointers, workspace dependency vs tsconfig reference check | Node, `eslint`, `vitest` | any `@gw/*` |
 
 Package entry points today:
 
@@ -213,7 +213,7 @@ The "Enforced by" column names what checks the rule today, or the task that adds
 | G3 | Each README states its layer, what it may import and what it must not | done in GW-041 |
 | G4 | `CLAUDE.md` links this page | done in GW-041 |
 | G5 | `process.env` is read only in entry-point files (`main.ts`, `*-cli.ts`) | ESLint `no-restricted-properties` (R11) |
-| G6 | A test checks each workspace dependency in a `package.json` has a matching `tsconfig.build.json` reference | Phase 2, GW-046 |
+| G6 | A test checks each workspace dependency in a `package.json` has a matching `tsconfig.build.json` reference | `tools/repo-checks/src/workspace-references.test.ts` (both directions; packages without `tsconfig.build.json` are skipped and listed in the test output; a target without one need not be referenced) |
 
 Tests that already exist: `route-inventory.test.ts`, `project-ownership.test.ts`, `owner-access-rule.test.ts` (section 8).
 

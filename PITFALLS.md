@@ -200,7 +200,7 @@ Production, dev and spawned-process tests run `dist/`. Vitest runs the package's
 
 ## Workspace dependency needs a tsconfig reference
 
-When a package imports another workspace package, add it to `package.json` **and** to `references` in `tsconfig.build.json`. Without the reference, `tsc -b` doesn't build it first, and a fresh clone fails or sees old types.
+When a package imports another workspace package, add it to `package.json` **and** to `references` in `tsconfig.build.json`. Without the reference, `tsc -b` doesn't build it first, and a fresh clone fails or sees old types. A test in `tools/repo-checks` now checks this both ways.
 
 ## Type-only augmentations vanish from .d.ts
 

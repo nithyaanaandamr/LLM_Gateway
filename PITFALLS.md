@@ -499,3 +499,15 @@ In `eslint.config.js`, when several blocks match one file and set the same rule,
 ## Slow first lint in tests
 
 The `tools/repo-checks` tests lint with the whole root config, and the first case loads ESLint and every plugin. On a cold CI runner that can pass vitest's 5 s default, so `tools/repo-checks/vitest.config.ts` sets `testTimeout` and `hookTimeout` to 30 s. A timeout there means a slow runner, not a broken rule.
+
+## Fake provider behaviour rides in the model string
+
+`tools/fake-provider` is steered by `model` (`fake?status=429&tokens=5`), not by headers or a control API. A pass-through gateway forwards the body unchanged but may drop unknown headers, and a control API would need shared state between tests. Consequences: the gateway sees an odd model name (don't validate model names against a list in tests that use it), and the echoed `model` is the full string, so assertions on `model` must use it. Unknown options are a `400` so a typo can't pass silently.
+
+## Fake provider tokens are words
+
+The fake counts `prompt_tokens` as whitespace-separated words, not real tokens. It is for exact, repeatable cost tests, never for checking tokenizer accuracy. A `disconnect` option destroys the socket only after the bytes written so far reach it, so a client always sees the earlier chunks; the stream still ends without `[DONE]`.
+
+## Fake provider closes the connection after a 413
+
+When the body is over the 1 MB limit the fake stops reading it. The unread bytes leave the keep-alive connection unusable, and the next request on it hung (a flaky 5 s timeout in the tests). The 413 now sends `connection: close`.
